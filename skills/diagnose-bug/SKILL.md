@@ -1,46 +1,64 @@
 ---
 name: diagnose-bug
-description: Use when a bug, crash, wrong output, flaky failure, or performance regression is hard to explain, when a first fix did not hold, or when the user says "debug this", "diagnose", "why is this broken", or "it got slow". Builds a loop that goes red on this exact bug before any theory, and keeps it as the regression test. Korean triggers "디버깅해", "원인 찾아", "왜 깨졌어", "느려졌어", "고쳤는데 또 나". Not for a fix whose cause is already visible in the error.
+description: Make a hard bug fail on command before explaining it, then prove the fix with a test that was red on the bug and turns green. Use when a bug, crash, wrong output, flaky failure, or performance regression is hard to explain, when a first fix did not hold, or when the user says "debug this", "diagnose", "why is this broken", or "it got slow". Korean triggers "디버깅해", "원인 찾아", "왜 깨졌어", "느려졌어", "고쳤는데 또 나". If the error already names the cause, just fix it; to prove an existing test really catches what it claims, use solo-agent-guards.
 ---
 
 # Diagnose Bug
 
-## Core principle
+Make the bug fail on command before you explain it. A fix counts only when a test that was red on this bug turns green, goes red again with the fix taken out, and the original loop passes.
 
-Make it fail before you explain it. **A fix without a red-then-green loop is not done.**
+Debugging without this skill fails in three ways:
 
-Read [references/feedback-loops.md](references/feedback-loops.md) before Phase 1 and [references/phase-gates.md](references/phase-gates.md) before Phase 4.
+- **The story comes before the failure.** The agent reads code, picks the first plausible cause, and changes it. Nothing showed that cause producing this symptom.
+- **The first reading of an error wins.** The agent retries against the cause the error seems to name. One command could have separated it from a second candidate.
+- **"Fixed" means it stopped failing once.** A green run with no red run before it, or a tool's success line, proves nothing. The bug comes back.
 
-## Workflow
+## Steps
 
-Follow **Loop → Reproduce → Minimise → Hypothesise → Probe → Fix → Close**. Each phase ends at a gate. Do not start the next phase without the gate's evidence. Skip a phase only when you write down why.
+### 1. Decide whether this needs the loop
 
-1. **Loop:** Build one command that drives the real code path and asserts the user's exact symptom. Run it and show its output. Gate: the command exists, has run at least once, and can go red on this bug.
-2. **Reproduce:** Run the loop until it goes red. Gate: the red matches the symptom the user reported, not a nearby failure, and repeats across runs. For a flaky bug, record the reproduction rate and raise it until it is debuggable.
-3. **Minimise:** Cut inputs, steps, config, data, and callers one at a time. Re-run the loop after each cut. Gate: every remaining element is load-bearing; removing any one of them turns the loop green.
-4. **Hypothesise:** Write three to five ranked hypotheses before you test any of them. Each one states a prediction: "If X causes it, changing Y makes it vanish." Gate: every hypothesis is falsifiable. Show the list to the user; continue with your ranking if they are away.
-5. **Probe:** Test one prediction per experiment. Change one variable at a time. Tag every temporary log with one unique prefix. For a performance regression, measure a baseline first and bisect. Gate: one hypothesis survives, and recorded observations refute the others.
-6. **Fix:** Turn the minimal case into a failing test at a seam that reproduces the real call pattern. Watch it fail. Apply the fix. Watch it pass. Re-run the original Phase 1 loop. Gate: red, then green, on both the test and the original loop.
-7. **Close:** Remove tagged logs and throwaway harnesses. State the confirmed cause in the commit or pull-request message. Gate: a search finds no tag, and the regression test is in place or the missing seam is recorded.
+If the error names the cause plainly, fix it, re-run the failing check, and stop. Otherwise give a quick look ten minutes. If that does not settle it, open the **logbook** with the problem statement: symptom as reported, where, since when. Read [logbook.md](references/logbook.md).
 
-## Evidence ledger
+### 2. Build the loop
 
-Keep a short ledger and update it at every gate:
+Read [loop.md](references/loop.md). Build one command that drives the real code path and asserts the user's exact symptom: **red-capable**, deterministic, fast, unattended. Run it and show its redacted output. Gate: the command exists, has run, and can go red on this bug.
 
-- **Confirmed:** what a run, a measurement, or a log showed. Quote the command.
-- **Inferred:** what you conclude from confirmed facts, and why.
-- **Unknown:** what nobody has observed yet.
+### 3. Make it fail
 
-Never move an item from Unknown to Confirmed without a run that shows it.
+Run the loop until it goes red, from a known state. Stimulate the failure with repeats and load; do not simulate a mechanism you only suspect. Control data, user input, communications, time, randomness, environment, and schedules. Gate: the red matches the reported symptom, not a nearby failure, and repeats or has a recorded, debuggable rate.
 
-## Guardrails
+### 4. Minimise
 
-- **No command, no theory.** Do not read code to build a theory before the Phase 1 command exists.
-- Do not test a hypothesis you cannot state as a prediction. Sharpen it or drop it.
-- Do not change two things in one experiment.
-- Do not call a bug fixed because the code looks right, the error stopped once, or a different test passes.
-- Do not put a regression test at a seam too shallow to hit the real pattern. If no correct seam exists, record that as a finding about the design.
-- Redact secrets in every command, output, and artifact you show: write `<REDACTED>`. Keep credentials in environment variables, not in the loop.
-- If you cannot build a loop, stop and say so. List what you tried. Ask for access to an environment that reproduces it, a redacted captured artifact, or permission for temporary instrumentation.
-- If only a person can trigger the bug, drive them with [scripts/human-loop.template.sh](scripts/human-loop.template.sh).
-- Diagnose and fix locally by default. Commit, deploy, or write to external systems only when the user's request and the active permission rules authorize it.
+Read [minimise.md](references/minimise.md). Remove one circumstance, or half of them, and re-run; keep a removal only if the loop stays red. When a good and a failing version both exist, shrink the **difference** instead; `git bisect run` does this across commits. Gate: every remaining element is load-bearing.
+
+### 5. Hypothesise
+
+Read [hypotheses.md](references/hypotheses.md). Write three to five ranked hypotheses before testing any. Each states a prediction ("If X causes it, changing Y makes it vanish") and explains every observation in the logbook. Gate: every hypothesis is falsifiable. Show the list to the user; continue if they are away.
+
+### 6. Probe
+
+Test one prediction per experiment, changing one variable at a time. Check a routine's inputs at entry and its results at exit before reading its body. Tag temporary logs with one unique prefix. For a performance regression, measure a baseline first and bisect. Gate: one hypothesis survives; recorded observations refute the rest.
+
+### 7. Fix and prove it
+
+Read [fix.md](references/fix.md). Turn the minimal case into a failing test at a seam that reproduces the real call pattern. Watch it fail, fix, watch it pass. Take the fix out and watch it fail; put it back. Re-run the step 2 loop. Gate: red, then green, on the test and the loop, with only the fix changed.
+
+### 8. Close and read back
+
+Remove tagged logs and throwaway harnesses. Write the **diagnosis note** into the commit or pull-request message: symptom, cause, fix, test, and what was not verified. Label each line **confirmed** (quote the command), **inferred** (say why), or **unknown**. Read it back to the user. Gate: no tag remains, and the test is in place or the missing seam is recorded.
+
+## Rules that hold at every size
+
+- **A fix without a red-then-green loop is not done.** Code that looks right or an error that stopped once is not proof.
+- **No command, no theory.** Do not build a theory from code before the step 2 command exists.
+- **One change per experiment.** Do not change two things in one experiment.
+- **Two candidates before a retry.** When a command fails, write the error line, two candidate causes, and one command that separates them, before running anything again.
+- **A success line is not a run.** Never move an item from unknown to confirmed without a run that shows the state itself.
+- **A seam too shallow is a finding.** If no seam reproduces the real pattern, record that instead of adding a shallow test.
+- **Secrets stay out.** Write `<REDACTED>` in everything you show. For a bug only a person can trigger, use [the human-run loop](scripts/human-loop.template.sh); never ask for passwords, tokens, or codes.
+- **If you cannot build a loop, stop and say so.** List what you tried; ask for access, a redacted artifact, or permission to instrument.
+- **Diagnose and fix locally.** Commit, deploy, or write outside only when the request and the active permission rules allow it.
+
+## Sources
+
+[sources.md](references/sources.md) says where each rule came from.

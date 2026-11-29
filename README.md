@@ -1,89 +1,88 @@
-# Bug Diagnosis
+# bug-diagnosis
 
-Make the bug fail on command before you explain it, then fix it with a red-then-green test.
+English · [한국어](README.ko.md)
 
-Bug Diagnosis is an agent skill for hard bugs, flaky failures, and performance regressions. It stops the most common debugging failure of coding agents: reading code, picking the first plausible cause, and declaring the bug fixed without ever seeing it fail. The skill makes the agent build **one command that goes red on this exact bug** first, and gates every later phase on evidence.
+Make the bug fail on command before you explain it, then fix it with a red-then-green test. This skill is for hard bugs, flaky failures, and performance regressions, the kind where a coding agent reads code, picks the first plausible cause, and calls it fixed without ever watching it fail.
 
-English | [한국어](README.ko.md)
+- **No command, no theory.** The agent builds one command that goes red on this exact bug before it proposes any cause.
+- **The failure is made, not waited for.** Known starting state, controlled inputs (data, time, randomness, environment, schedules), and repeats or load to raise the reproduction rate of a flaky bug.
+- **Every remaining detail is load-bearing.** The case is cut one circumstance or one half at a time, or the difference between a good and a failing version is bisected.
+- **Hypotheses are predictions.** Three to five ranked, falsifiable hypotheses, each explaining every observation so far, tested one change at a time.
+- **"Fixed" is proven both ways.** The test goes red, then green with the fix, red again with the fix taken out, and green when it goes back in.
+- **Two candidates before a retry.** When a command fails, the agent writes two candidate causes and one command that separates them before it runs anything again.
+- **Every claim carries a label.** The diagnosis note marks each line confirmed, inferred, or unknown.
 
-## What it prevents
+## Shape
 
-- Guessing a cause from code before anything has reproduced the bug.
-- Fixing a nearby failure instead of the one the user reported.
-- Testing one hunch at a time and anchoring on the first idea.
-- Experiments that change several things at once, so nothing is learned.
-- "Fixed" claims with no red run before the green one.
-- Regression tests at a seam too shallow to catch the real pattern.
-- Debug logs left in the code after the fix.
+```
+problem statement (quick look first: ten minutes)
+→ loop: one command that can go red on this bug
+→ make it fail: known state, controlled inputs
+→ minimise: every remaining element is load-bearing
+→ hypotheses: 3 to 5, ranked, each with a prediction
+→ probe: one change per experiment
+→ fix: red → green → fix out: red → fix back: green
+→ diagnosis note: confirmed / inferred / unknown, read back
+```
 
-## What you get
+| Reference | Settles |
+|---|---|
+| [logbook.md](skills/diagnose-bug/references/logbook.md) | The quick look, the problem statement, the six logbook items, labels, the gate table, the diagnosis note |
+| [loop.md](skills/diagnose-bug/references/loop.md) | The four properties of a loop, ten ways to build one, inputs to control, flaky bugs, the human-run loop, redaction |
+| [minimise.md](skills/diagnose-bug/references/minimise.md) | What to cut, halving, stopping early, shrinking the difference, bisection |
+| [hypotheses.md](skills/diagnose-bug/references/hypotheses.md) | The scientific method, where hypotheses come from, probing at boundaries, performance regressions, two candidates before a retry |
+| [fix.md](skills/diagnose-bug/references/fix.md) | The correct seam, red-green-red-green, bugs that "went away", fixing the cause, closing |
+| [sources.md](skills/diagnose-bug/references/sources.md) | Which rules came from something that happened, which were set in advance, and the sections read |
 
-| Feature | Advantage | Benefit |
-|---|---|---|
-| Loop-first gate | No hypothesis until one command has run and can go red on this bug | Debugging starts from an observation, not a story |
-| Ten ways to build a loop | Tests, HTTP scripts, replayed captures, fuzz loops, `git bisect run`, differential runs | The agent keeps trying before it gives up |
-| Minimisation | Cuts one element at a time until every remaining part is load-bearing | Fewer suspects, and a clean regression test |
-| Falsifiable hypotheses | Three to five ranked hypotheses, each with a prediction | Each probe confirms or refutes something |
-| Evidence ledger | Separates confirmed facts, inferences, and unknowns | You can see what is proven and what is guessed |
-| Red-then-green fix | Failing test at a correct seam, then the fix, then the original loop | "Fixed" means you watched it fail and then pass |
-| Human-run loop script | Numbered prompts and timestamped `KEY=VALUE` output | Bugs only a person can trigger still get a structured loop |
-
-## Workflow
-
-The skill follows **Loop → Reproduce → Minimise → Hypothesise → Probe → Fix → Close**:
-
-1. Build one command that drives the real code path and asserts the user's exact symptom.
-2. Run it until it goes red, and confirm the red matches the reported symptom.
-3. Shrink the case until every remaining element is load-bearing.
-4. Write three to five ranked, falsifiable hypotheses and show them to the user.
-5. Test one prediction per experiment, with tagged temporary logs or a baseline measurement.
-6. Write a failing regression test at a correct seam, fix, and watch both the test and the original loop go green.
-7. Remove the tagged logs and state the confirmed cause in the commit or pull request.
-
-If no loop can be built, the skill stops, lists what it tried, and asks for access, a redacted artifact, or permission to instrument.
+The Korean text of the skill is in [SKILL.ko.md](skills/diagnose-bug/SKILL.ko.md) and [sources.ko.md](skills/diagnose-bug/references/sources.ko.md). The agent loads only the English `SKILL.md`. For bugs only a person can trigger, [human-loop.template.sh](skills/diagnose-bug/scripts/human-loop.template.sh) walks them through numbered steps and prints timestamped `KEY=VALUE` answers.
 
 ## Install
 
-```sh
+Claude Code:
+
+```
+/plugin marketplace add robfold/bug-diagnosis
+/plugin install bug-diagnosis@bug-diagnosis
+```
+
+Other agents, with the [skills CLI](https://skills.sh):
+
+```
 npx skills add robfold/bug-diagnosis
 ```
 
-Or clone the repository and copy `skills/diagnose-bug` into your user skills directory:
-
-```sh
-git clone https://github.com/robfold/bug-diagnosis.git
-cd bug-diagnosis
-mkdir -p ~/.agents/skills
-cp -R skills/diagnose-bug ~/.agents/skills/
-```
-
-For Codex-specific discovery, copy the same directory to `~/.codex/skills/` instead.
+Or copy [`skills/diagnose-bug/`](skills/diagnose-bug/) into your agent's skills folder (for Claude Code, `~/.claude/skills/`).
 
 ## Use
 
-Invoke `$diagnose-bug` with the symptom and what you already know:
+Tell your agent "debug this", "why is this broken?", or "it got slow", or call it directly:
 
 ```text
 $diagnose-bug The CSV export returns an empty file for accounts with more than 500 rows. It worked last week. Build a loop that goes red on this before you suggest a cause.
 ```
 
-The agent also picks the skill up on its own when you report something broken, throwing, flaky, or slow.
+The skill:
 
-## Boundaries
+1. Takes a ten-minute quick look, then opens a logbook with the problem statement.
+2. Builds one command that goes red on this bug, and makes it fail from a known state.
+3. Cuts the case until every remaining element is load-bearing.
+4. Writes ranked hypotheses, each with a prediction, and shows them to you.
+5. Tests one prediction per experiment.
+6. Writes a failing regression test at a correct seam, fixes, and proves the fix by taking it out and putting it back.
+7. Writes the diagnosis note into the commit or pull request, labels every line, and reads it back to you.
 
-- No debugger, test framework, or runtime dependency. The skill uses what the project already has.
-- No automatic commit, deploy, or external-system write.
-- No production instrumentation without the user's permission.
-- No claim that a bug is fixed without a red run followed by a green run.
+If no loop can be built, it stops, lists what it tried, and asks for access, a redacted artifact, or permission to instrument.
 
 ## Sources
 
-Redesigned from Matt Pocock's MIT-licensed [`diagnosing-bugs`](https://github.com/mattpocock/skills/tree/main/skills/engineering/diagnosing-bugs) skill in [`mattpocock/skills`](https://github.com/mattpocock/skills). The loop-first idea, the phase order, ranked falsifiable hypotheses, tagged debug logs, the correct-seam rule, and the human-in-the-loop script come from it. The text, the evidence ledger, the gate table, and the script are new.
+The rules come from publishing and installing agent skills, where several commands failed for reasons other than the first one they suggested, checked against three books:
 
-- David J. Agans, *Debugging: The 9 Indispensable Rules for Finding Even the Most Elusive Software and Hardware Problems* (2002): "Make it fail", "Quit thinking and look", "Change one thing at a time", "If you didn't fix it, it ain't fixed".
-- Andreas Zeller, *Why Programs Fail: A Guide to Systematic Debugging*, 2nd ed. (2009): the scientific method for debugging and delta debugging for minimisation.
-- [`git bisect`](https://git-scm.com/docs/git-bisect) documentation: automated bisection with `git bisect run`.
+- Andreas Zeller, *Why Programs Fail*
+- David J. Agans, *Debugging*
+- Diomidis Spinellis, *Effective Debugging*
+
+The skill is redesigned from Matt Pocock's [`diagnosing-bugs`](https://github.com/mattpocock/skills/tree/main/skills/engineering/diagnosing-bugs) in [`mattpocock/skills`](https://github.com/mattpocock/skills) (MIT). The wording is new. [sources.md](skills/diagnose-bug/references/sources.md) lists the sections read, which rules came from something that happened, and which were set in advance.
 
 ## License
 
-MIT. Copyright (c) 2026 Matt Pocock and Rob.
+[MIT](LICENSE)
