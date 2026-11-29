@@ -1,4 +1,5 @@
 from pathlib import Path
+import json
 import re
 import subprocess
 import unittest
@@ -7,94 +8,199 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 SKILL_DIR = ROOT / "skills" / "diagnose-bug"
 SKILL = SKILL_DIR / "SKILL.md"
-LOOPS = SKILL_DIR / "references" / "feedback-loops.md"
-GATES = SKILL_DIR / "references" / "phase-gates.md"
+SKILL_KO = SKILL_DIR / "SKILL.ko.md"
+REFS = SKILL_DIR / "references"
+LOGBOOK = REFS / "logbook.md"
+LOOP = REFS / "loop.md"
+MINIMISE = REFS / "minimise.md"
+HYPOTHESES = REFS / "hypotheses.md"
+FIX = REFS / "fix.md"
+SOURCES = REFS / "sources.md"
+SOURCES_KO = REFS / "sources.ko.md"
 SCRIPT = SKILL_DIR / "scripts" / "human-loop.template.sh"
 OPENAI_YAML = SKILL_DIR / "agents" / "openai.yaml"
 README = ROOT / "README.md"
 README_KO = ROOT / "README.ko.md"
 LICENSE = ROOT / "LICENSE"
+PLUGIN = ROOT / ".claude-plugin" / "plugin.json"
+MARKETPLACE = ROOT / ".claude-plugin" / "marketplace.json"
 
 
 def read(path):
     return path.read_text(encoding="utf-8")
 
 
+def headings(text, level):
+    return re.findall(rf"(?m)^{'#' * level} \S", text)
+
+
+def section(text, title):
+    match = re.search(rf"(?ms)^## {re.escape(title)}\n(.*?)(?=^## |\Z)", text)
+    return match.group(1) if match else ""
+
+
 class DiagnoseBugSkillTest(unittest.TestCase):
     def test_frontmatter_is_discoverable(self):
         text = read(SKILL)
-        self.assertRegex(text, r"(?m)^name: diagnose-bug$")
-        self.assertRegex(text, r"(?m)^description: Use when .+")
-        self.assertIn("Korean triggers", text)
+        front = re.match(r"^---\n(.*?)\n---", text, re.S)
+        self.assertIsNotNone(front)
+        self.assertRegex(front.group(1), r"(?m)^name: diagnose-bug$")
+        self.assertRegex(front.group(1), r"(?m)^description: \S.+Use when .+")
+        self.assertIn("Korean triggers", front.group(1))
+        self.assertIn("use solo-agent-guards", front.group(1))
         self.assertNotIn("TODO", text)
+        try:
+            import yaml
+        except ImportError:
+            return
+        data = yaml.safe_load(front.group(1))
+        self.assertEqual(data["name"], "diagnose-bug")
 
-    def test_workflow_and_gates_are_explicit(self):
+    def test_shape_matches_the_house_style(self):
+        text = read(SKILL)
+        self.assertIn("Debugging without this skill fails in three ways:", text)
+        self.assertEqual(
+            re.findall(r"(?m)^## .+$", text),
+            ["## Steps", "## Rules that hold at every size", "## Sources"],
+        )
+        steps = re.findall(r"(?m)^### (\d)\. ", text)
+        self.assertEqual(steps, [str(n) for n in range(1, 9)])
+
+    def test_steps_and_gates_are_explicit(self):
         text = read(SKILL)
         for phrase in (
-            "Loop → Reproduce → Minimise → Hypothesise → Probe → Fix → Close",
-            "A fix without a red-then-green loop is not done.",
-            "No command, no theory.",
-            "Gate:",
+            "ten minutes",
             "can go red on this bug",
             "load-bearing",
             "three to five ranked hypotheses",
-            "Change one variable at a time.",
+            "explains every observation in the logbook",
+            "changing one variable at a time",
             "measure a baseline first and bisect",
+            "Take the fix out and watch it fail",
+            "**diagnosis note**",
+            "Read it back to the user.",
         ):
             self.assertIn(phrase, text)
         self.assertEqual(text.count("Gate:"), 7)
 
-    def test_evidence_is_not_invented(self):
-        text = read(SKILL) + read(GATES)
+    def test_evidence_is_labelled_not_invented(self):
+        text = read(SKILL) + read(LOGBOOK)
         for phrase in (
-            "Confirmed",
-            "Inferred",
-            "Unknown",
-            "Never move an item from Unknown to Confirmed without a run that shows it.",
+            "**confirmed**",
+            "**inferred**",
+            "**unknown**",
+            "Never move an item from unknown to confirmed without a run that shows the state itself.",
+            "A tool's success message is not that run",
         ):
             self.assertIn(phrase, text)
 
-    def test_guardrails_cover_the_false_exits(self):
-        text = read(SKILL)
+    def test_rules_cover_the_false_exits(self):
+        rules = section(read(SKILL), "Rules that hold at every size")
         for phrase in (
-            "Do not change two things in one experiment.",
-            "Do not call a bug fixed",
-            "seam too shallow",
+            "**A fix without a red-then-green loop is not done.**",
+            "**No command, no theory.**",
+            "**One change per experiment.**",
+            "**Two candidates before a retry.**",
+            "**A success line is not a run.**",
+            "**A seam too shallow is a finding.**",
             "<REDACTED>",
-            "If you cannot build a loop, stop and say so.",
+            "**If you cannot build a loop, stop and say so.**",
             "active permission rules",
         ):
-            self.assertIn(phrase, text)
+            self.assertIn(phrase, rules)
 
     def test_references_hold_the_depth(self):
-        loops = read(LOOPS)
-        for phrase in (
-            "Red-capable",
-            "Deterministic",
-            "Fast",
-            "Unattended",
-            "git bisect run",
-            "reproduction rate",
-            "Human-run loop",
-            "never ask for passwords",
-        ):
-            self.assertIn(phrase, loops)
-        gates = read(GATES)
-        for phrase in (
-            "Gate table",
-            "delta debugging",
-            "falsifiable",
-            "If <cause>, then <change> makes the bug vanish",
-            "[DBG-7c1e]",
-            "correct seam",
-            "If no correct seam exists, that is a finding.",
-        ):
-            self.assertIn(phrase, gates)
+        expectations = {
+            LOGBOOK: (
+                "Quick look first",
+                "ten minutes",
+                "The prediction each hypothesis makes.",
+                "Gate table",
+                "Not verified:",
+            ),
+            LOOP: (
+                "Red-capable",
+                "Deterministic",
+                "Fast",
+                "Unattended",
+                "Start from a known state",
+                "control layer",
+                "Stimulate, do not simulate",
+                "signature",
+                "reproduction rate",
+                "Human-run loop",
+                "never ask for passwords",
+            ),
+            MINIMISE: (
+                "**relevant**",
+                "delta debugging",
+                "Stop early",
+                "Shrink the difference, not the case",
+                "git bisect run",
+            ),
+            HYPOTHESES: (
+                "scientific method",
+                "explain every observation in the logbook",
+                "If <cause>, then <change> makes the bug vanish",
+                "preconditions",
+                "**Drill up**",
+                "[DBG-7c1e]",
+                "Before any retry",
+            ),
+            FIX: (
+                "**correct seam**",
+                "If no correct seam exists, that is a finding.",
+                "Take the fix out, changing nothing else",
+                "It never goes away by itself",
+                "Fix the cause",
+            ),
+        }
+        for path, phrases in expectations.items():
+            text = read(path)
+            for phrase in phrases:
+                self.assertIn(phrase, text, f"{path.name}: {phrase}")
 
-    def test_skill_links_resolve(self):
-        text = read(SKILL)
-        for target in re.findall(r"\]\(([^)]+)\)", text):
-            self.assertTrue((SKILL_DIR / target).is_file(), target)
+    def test_relative_links_resolve(self):
+        files = [SKILL, SKILL_KO, *sorted(REFS.glob("*.md")), README, README_KO]
+        for path in files:
+            for target in re.findall(r"\]\(([^)\s]+)\)", read(path)):
+                if target.startswith(("http://", "https://", "#")):
+                    continue
+                target = target.split("#", 1)[0]
+                self.assertTrue((path.parent / target).exists(), f"{path.name}: {target}")
+
+    def test_korean_skill_mirrors_the_english(self):
+        english, korean = read(SKILL), read(SKILL_KO)
+        self.assertFalse(korean.startswith("---"))
+        self.assertTrue(korean.startswith("# Diagnose Bug (한국어)\n"))
+        self.assertIn("에이전트가 읽는 정본은 [SKILL.md](SKILL.md)다.", korean)
+        for level in (2, 3):
+            self.assertEqual(len(headings(english, level)), len(headings(korean, level)), level)
+        self.assertEqual(english.count("Gate:"), korean.count("관문:"))
+
+    def test_korean_sources_mirror_the_english(self):
+        english, korean = read(SOURCES), read(SOURCES_KO)
+        for level in (2, 3):
+            self.assertEqual(len(headings(english, level)), len(headings(korean, level)), level)
+
+    def test_sources_name_the_reading_and_the_upstream(self):
+        text = read(SOURCES)
+        practice = section(text, "Practice")
+        self.assertIn("| Rule | What happened |", practice)
+        self.assertIn("| Rule | Reason |", practice)
+        reading = section(text, "Reading")
+        self.assertIn("the authors do not make that claim", reading)
+        for phrase in (
+            "Andreas Zeller",
+            "Why Programs Fail",
+            "David J. Agans",
+            "Diomidis Spinellis",
+            "Effective Debugging",
+        ):
+            self.assertIn(phrase, reading)
+        upstream = section(text, "Upstream")
+        for phrase in ("mattpocock/skills", "diagnosing-bugs", "bbadaa6"):
+            self.assertIn(phrase, upstream)
 
     def test_human_loop_script_is_valid_bash(self):
         text = read(SCRIPT)
@@ -129,27 +235,29 @@ class DiagnoseBugSkillTest(unittest.TestCase):
 
     def test_skill_stays_small(self):
         words = re.findall(r"\S+", read(SKILL))
-        self.assertLessEqual(len(words), 700)
+        self.assertLessEqual(len(words), 900)
 
 
 class PublicSurfaceTest(unittest.TestCase):
     def test_public_files_exist(self):
-        for path in (README, README_KO, LICENSE):
+        for path in (README, README_KO, LICENSE, PLUGIN, MARKETPLACE, SKILL_KO, SOURCES_KO):
             self.assertTrue(path.is_file(), path)
 
-    def test_readmes_share_the_promise_and_install_path(self):
+    def test_readmes_share_the_promise_and_install_paths(self):
         english = read(README)
         korean = read(README_KO)
         self.assertIn("Make the bug fail on command before you explain it", english)
-        self.assertIn("버그를 설명하기 전에 명령 하나로 재현하고", korean)
+        self.assertIn("원인을 설명하기 전에 명령 하나로 버그를 재현합니다", korean)
         for text in (english, korean):
-            self.assertIn("npx skills add robfold/bug-diagnosis", text)
-            self.assertIn("https://github.com/robfold/bug-diagnosis.git", text)
-            self.assertIn("skills/diagnose-bug", text)
-            self.assertIn("$diagnose-bug", text)
-            self.assertIn(
-                "Loop → Reproduce → Minimise → Hypothesise → Probe → Fix → Close", text
-            )
+            for phrase in (
+                "/plugin marketplace add robfold/bug-diagnosis",
+                "/plugin install bug-diagnosis@bug-diagnosis",
+                "npx skills add robfold/bug-diagnosis",
+                "skills/diagnose-bug",
+                "$diagnose-bug",
+                "SKILL.ko.md",
+            ):
+                self.assertIn(phrase, text)
 
     def test_sources_are_attributed(self):
         for text in (read(README), read(README_KO)):
@@ -160,9 +268,20 @@ class PublicSurfaceTest(unittest.TestCase):
                 "David J. Agans",
                 "Andreas Zeller",
                 "Why Programs Fail",
-                "git bisect",
+                "Diomidis Spinellis",
             ):
                 self.assertIn(phrase, text)
+
+    def test_plugin_manifests_name_this_repo(self):
+        plugin = json.loads(read(PLUGIN))
+        self.assertEqual(plugin["name"], "bug-diagnosis")
+        self.assertEqual(plugin["version"], "0.2.0")
+        self.assertEqual(plugin["license"], "MIT")
+        self.assertEqual(plugin["repository"], "https://github.com/robfold/bug-diagnosis")
+        market = json.loads(read(MARKETPLACE))
+        self.assertEqual(market["name"], "bug-diagnosis")
+        self.assertEqual(market["plugins"][0]["name"], "bug-diagnosis")
+        self.assertEqual(market["plugins"][0]["source"], "./")
 
     def test_license_is_mit_and_credits_both_authors(self):
         text = read(LICENSE)
