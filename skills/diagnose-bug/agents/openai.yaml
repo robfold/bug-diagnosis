@@ -1,4 +1,0 @@
-interface:
-  display_name: "Diagnose Bug"
-  short_description: "Make the bug fail on command, then fix it"
-  default_prompt: "Use $diagnose-bug to build a loop that goes red on this bug before proposing any cause."

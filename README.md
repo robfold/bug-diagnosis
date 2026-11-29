@@ -1,6 +1,8 @@
-# bug-diagnosis
+# make-it-fail
 
 English · [한국어](README.ko.md)
+
+Formerly `bug-diagnosis`.
 
 Make the bug fail on command before you explain it, then fix it with a red-then-green test. This skill is for hard bugs, flaky failures, and performance regressions, the kind where a coding agent reads code, picks the first plausible cause, and calls it fixed without ever watching it fail.
 
@@ -27,38 +29,38 @@ problem statement (quick look first: ten minutes)
 
 | Reference | Settles |
 |---|---|
-| [logbook.md](skills/diagnose-bug/references/logbook.md) | The quick look, the problem statement, the six logbook items, labels, the gate table, the diagnosis note |
-| [loop.md](skills/diagnose-bug/references/loop.md) | The four properties of a loop, ten ways to build one, inputs to control, flaky bugs, the human-run loop, redaction |
-| [minimise.md](skills/diagnose-bug/references/minimise.md) | What to cut, halving, stopping early, shrinking the difference, bisection |
-| [hypotheses.md](skills/diagnose-bug/references/hypotheses.md) | The scientific method, where hypotheses come from, probing at boundaries, performance regressions, two candidates before a retry |
-| [fix.md](skills/diagnose-bug/references/fix.md) | The correct seam, red-green-red-green, bugs that "went away", fixing the cause, closing |
-| [sources.md](skills/diagnose-bug/references/sources.md) | Which rules came from something that happened, which were set in advance, and the sections read |
+| [logbook.md](skills/make-it-fail/references/logbook.md) | The quick look, the problem statement, the six logbook items, labels, the gate table, the diagnosis note |
+| [loop.md](skills/make-it-fail/references/loop.md) | The four properties of a loop, ten ways to build one, inputs to control, flaky bugs, the human-run loop, redaction |
+| [minimise.md](skills/make-it-fail/references/minimise.md) | What to cut, halving, stopping early, shrinking the difference, bisection |
+| [hypotheses.md](skills/make-it-fail/references/hypotheses.md) | The scientific method, where hypotheses come from, probing at boundaries, performance regressions, two candidates before a retry |
+| [fix.md](skills/make-it-fail/references/fix.md) | The correct seam, red-green-red-green, bugs that "went away", fixing the cause, closing |
+| [sources.md](skills/make-it-fail/references/sources.md) | Which rules came from something that happened, which were set in advance, and the sections read |
 
-The Korean text of the skill is in [SKILL.ko.md](skills/diagnose-bug/SKILL.ko.md) and [sources.ko.md](skills/diagnose-bug/references/sources.ko.md). The agent loads only the English `SKILL.md`. For bugs only a person can trigger, [human-loop.template.sh](skills/diagnose-bug/scripts/human-loop.template.sh) walks them through numbered steps and prints timestamped `KEY=VALUE` answers.
+The Korean text of the skill is in [SKILL.ko.md](skills/make-it-fail/SKILL.ko.md) and [sources.ko.md](skills/make-it-fail/references/sources.ko.md). The agent loads only the English `SKILL.md`. For bugs only a person can trigger, [human-loop.template.sh](skills/make-it-fail/scripts/human-loop.template.sh) walks them through numbered steps and prints timestamped `KEY=VALUE` answers.
 
 ## Install
 
 Claude Code:
 
 ```
-/plugin marketplace add robfold/bug-diagnosis
-/plugin install bug-diagnosis@bug-diagnosis
+/plugin marketplace add robfold/make-it-fail
+/plugin install make-it-fail@make-it-fail
 ```
 
 Other agents, with the [skills CLI](https://skills.sh):
 
 ```
-npx skills add robfold/bug-diagnosis
+npx skills add robfold/make-it-fail
 ```
 
-Or copy [`skills/diagnose-bug/`](skills/diagnose-bug/) into your agent's skills folder (for Claude Code, `~/.claude/skills/`).
+Or copy [`skills/make-it-fail/`](skills/make-it-fail/) into your agent's skills folder (for Claude Code, `~/.claude/skills/`).
 
 ## Use
 
 Tell your agent "debug this", "why is this broken?", or "it got slow", or call it directly:
 
 ```text
-$diagnose-bug The CSV export returns an empty file for accounts with more than 500 rows. It worked last week. Build a loop that goes red on this before you suggest a cause.
+$make-it-fail The CSV export returns an empty file for accounts with more than 500 rows. It worked last week. Build a loop that goes red on this before you suggest a cause.
 ```
 
 The skill:
@@ -81,7 +83,7 @@ The rules come from publishing and installing agent skills, where several comman
 - David J. Agans, *Debugging*
 - Diomidis Spinellis, *Effective Debugging*
 
-The skill is redesigned from Matt Pocock's [`diagnosing-bugs`](https://github.com/mattpocock/skills/tree/main/skills/engineering/diagnosing-bugs) in [`mattpocock/skills`](https://github.com/mattpocock/skills) (MIT). The wording is new. [sources.md](skills/diagnose-bug/references/sources.md) lists the sections read, which rules came from something that happened, and which were set in advance.
+The skill is redesigned from Matt Pocock's [`diagnosing-bugs`](https://github.com/mattpocock/skills/tree/main/skills/engineering/diagnosing-bugs) in [`mattpocock/skills`](https://github.com/mattpocock/skills) (MIT). The wording is new. [sources.md](skills/make-it-fail/references/sources.md) lists the sections read, which rules came from something that happened, and which were set in advance.
 
 ## License
 

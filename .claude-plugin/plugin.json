@@ -1,10 +1,10 @@
 {
-  "name": "bug-diagnosis",
-  "version": "0.2.0",
+  "name": "make-it-fail",
+  "version": "0.3.0",
   "description": "Make a hard bug fail on command before explaining it, then prove the fix red-green-red-green.",
   "author": {
     "name": "Rob"
   },
   "license": "MIT",
-  "repository": "https://github.com/robfold/bug-diagnosis"
+  "repository": "https://github.com/robfold/make-it-fail"
 }

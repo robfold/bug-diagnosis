@@ -1,6 +1,8 @@
-# bug-diagnosis
+# make-it-fail
 
 [English](README.md) · 한국어
+
+예전 이름은 `bug-diagnosis`입니다.
 
 원인을 설명하기 전에 명령 하나로 버그를 재현합니다. 수정은 빨강 뒤 초록이 나오는 테스트로 증명합니다. 어려운 버그, 간헐 실패, 성능 저하에 쓰는 스킬입니다. 코딩 에이전트는 이런 버그에서 코드를 읽고 그럴듯한 첫 원인을 고릅니다. 그리고 실패를 한 번도 보지 않고 고쳤다고 말하기 쉽습니다.
 
@@ -27,38 +29,38 @@
 
 | 참고 문서 | 정하는 것 |
 |---|---|
-| [logbook.md](skills/diagnose-bug/references/logbook.md) | 빠른 살펴보기, 문제 진술, 로그북 여섯 항목, 꼬리표, 관문 표, 진단 노트 |
-| [loop.md](skills/diagnose-bug/references/loop.md) | 루프의 네 조건, 루프를 만드는 열 가지 방법, 고정할 입력, 간헐 버그, 사람이 돌리는 루프, 비밀 값 가리기 |
-| [minimise.md](skills/diagnose-bug/references/minimise.md) | 뺄 것, 절반씩 빼기, 일찍 멈추기, 차이 줄이기, 이분 탐색 |
-| [hypotheses.md](skills/diagnose-bug/references/hypotheses.md) | 과학적 방법, 가설의 재료, 경계에서 확인하기, 성능 저하, 다시 시도하기 전 후보 둘 |
-| [fix.md](skills/diagnose-bug/references/fix.md) | 맞는 테스트 자리, 빨강·초록·빨강·초록, "저절로 사라진" 버그, 원인 고치기, 닫기 |
-| [sources.md](skills/diagnose-bug/references/sources.md) | 실제로 생긴 일에서 나온 규칙, 미리 정한 규칙, 읽은 절 |
+| [logbook.md](skills/make-it-fail/references/logbook.md) | 빠른 살펴보기, 문제 진술, 로그북 여섯 항목, 꼬리표, 관문 표, 진단 노트 |
+| [loop.md](skills/make-it-fail/references/loop.md) | 루프의 네 조건, 루프를 만드는 열 가지 방법, 고정할 입력, 간헐 버그, 사람이 돌리는 루프, 비밀 값 가리기 |
+| [minimise.md](skills/make-it-fail/references/minimise.md) | 뺄 것, 절반씩 빼기, 일찍 멈추기, 차이 줄이기, 이분 탐색 |
+| [hypotheses.md](skills/make-it-fail/references/hypotheses.md) | 과학적 방법, 가설의 재료, 경계에서 확인하기, 성능 저하, 다시 시도하기 전 후보 둘 |
+| [fix.md](skills/make-it-fail/references/fix.md) | 맞는 테스트 자리, 빨강·초록·빨강·초록, "저절로 사라진" 버그, 원인 고치기, 닫기 |
+| [sources.md](skills/make-it-fail/references/sources.md) | 실제로 생긴 일에서 나온 규칙, 미리 정한 규칙, 읽은 절 |
 
-스킬의 한국어 전문은 [SKILL.ko.md](skills/diagnose-bug/SKILL.ko.md)와 [sources.ko.md](skills/diagnose-bug/references/sources.ko.md)에 있습니다. 에이전트는 영어 `SKILL.md`만 읽습니다. 사람만 일으킬 수 있는 버그에는 [human-loop.template.sh](skills/diagnose-bug/scripts/human-loop.template.sh)를 씁니다. 번호 붙은 단계로 안내하고, 답을 시각과 함께 `KEY=VALUE`로 찍습니다.
+스킬의 한국어 전문은 [SKILL.ko.md](skills/make-it-fail/SKILL.ko.md)와 [sources.ko.md](skills/make-it-fail/references/sources.ko.md)에 있습니다. 에이전트는 영어 `SKILL.md`만 읽습니다. 사람만 일으킬 수 있는 버그에는 [human-loop.template.sh](skills/make-it-fail/scripts/human-loop.template.sh)를 씁니다. 번호 붙은 단계로 안내하고, 답을 시각과 함께 `KEY=VALUE`로 찍습니다.
 
 ## 설치
 
 Claude Code:
 
 ```
-/plugin marketplace add robfold/bug-diagnosis
-/plugin install bug-diagnosis@bug-diagnosis
+/plugin marketplace add robfold/make-it-fail
+/plugin install make-it-fail@make-it-fail
 ```
 
 다른 에이전트는 [skills CLI](https://skills.sh)로 설치합니다.
 
 ```
-npx skills add robfold/bug-diagnosis
+npx skills add robfold/make-it-fail
 ```
 
-또는 [`skills/diagnose-bug/`](skills/diagnose-bug/) 폴더를 에이전트의 스킬 폴더에 복사합니다. Claude Code는 `~/.claude/skills/`입니다.
+또는 [`skills/make-it-fail/`](skills/make-it-fail/) 폴더를 에이전트의 스킬 폴더에 복사합니다. Claude Code는 `~/.claude/skills/`입니다.
 
 ## 사용
 
 에이전트에게 "디버깅해", "왜 깨졌어?", "느려졌어"처럼 말하면 됩니다. 직접 부를 수도 있습니다.
 
 ```text
-$diagnose-bug 행이 500개 넘는 계정에서 CSV 내보내기가 빈 파일을 돌려줍니다. 지난주에는 됐습니다. 원인을 말하기 전에 이 증상에서 빨개지는 루프부터 만드세요.
+$make-it-fail 행이 500개 넘는 계정에서 CSV 내보내기가 빈 파일을 돌려줍니다. 지난주에는 됐습니다. 원인을 말하기 전에 이 증상에서 빨개지는 루프부터 만드세요.
 ```
 
 스킬이 하는 일은 이렇습니다.
@@ -81,7 +83,7 @@ $diagnose-bug 행이 500개 넘는 계정에서 CSV 내보내기가 빈 파일�
 - David J. Agans, *Debugging*
 - Diomidis Spinellis, *Effective Debugging*
 
-이 스킬은 Matt Pocock의 [`mattpocock/skills`](https://github.com/mattpocock/skills)(MIT)에 있는 [`diagnosing-bugs`](https://github.com/mattpocock/skills/tree/main/skills/engineering/diagnosing-bugs)를 다시 설계했습니다. 글은 모두 새로 썼습니다. 실제로 읽은 절, 실제로 생긴 일에서 나온 규칙, 미리 정한 규칙은 [sources.md](skills/diagnose-bug/references/sources.md)에 적었습니다.
+이 스킬은 Matt Pocock의 [`mattpocock/skills`](https://github.com/mattpocock/skills)(MIT)에 있는 [`diagnosing-bugs`](https://github.com/mattpocock/skills/tree/main/skills/engineering/diagnosing-bugs)를 다시 설계했습니다. 글은 모두 새로 썼습니다. 실제로 읽은 절, 실제로 생긴 일에서 나온 규칙, 미리 정한 규칙은 [sources.md](skills/make-it-fail/references/sources.md)에 적었습니다.
 
 ## 라이선스
 

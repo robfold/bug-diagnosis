@@ -1,0 +1,4 @@
+interface:
+  display_name: "Make It Fail"
+  short_description: "Make the bug fail on command, then fix it"
+  default_prompt: "Use $make-it-fail to build a loop that goes red on this bug before proposing any cause."

@@ -1,4 +1,4 @@
-# Diagnose Bug (한국어)
+# Make It Fail (한국어)
 
 에이전트가 읽는 정본은 [SKILL.md](SKILL.md)다. 이 파일은 같은 내용을 사람이 읽도록 옮긴 것이다.
 
