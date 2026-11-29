@@ -6,7 +6,7 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SKILL_DIR = ROOT / "skills" / "diagnose-bug"
+SKILL_DIR = ROOT / "skills" / "make-it-fail"
 SKILL = SKILL_DIR / "SKILL.md"
 SKILL_KO = SKILL_DIR / "SKILL.ko.md"
 REFS = SKILL_DIR / "references"
@@ -44,7 +44,7 @@ class DiagnoseBugSkillTest(unittest.TestCase):
         text = read(SKILL)
         front = re.match(r"^---\n(.*?)\n---", text, re.S)
         self.assertIsNotNone(front)
-        self.assertRegex(front.group(1), r"(?m)^name: diagnose-bug$")
+        self.assertRegex(front.group(1), r"(?m)^name: make-it-fail$")
         self.assertRegex(front.group(1), r"(?m)^description: \S.+Use when .+")
         self.assertIn("Korean triggers", front.group(1))
         self.assertIn("use solo-agent-guards", front.group(1))
@@ -54,7 +54,7 @@ class DiagnoseBugSkillTest(unittest.TestCase):
         except ImportError:
             return
         data = yaml.safe_load(front.group(1))
-        self.assertEqual(data["name"], "diagnose-bug")
+        self.assertEqual(data["name"], "make-it-fail")
 
     def test_shape_matches_the_house_style(self):
         text = read(SKILL)
@@ -172,7 +172,7 @@ class DiagnoseBugSkillTest(unittest.TestCase):
     def test_korean_skill_mirrors_the_english(self):
         english, korean = read(SKILL), read(SKILL_KO)
         self.assertFalse(korean.startswith("---"))
-        self.assertTrue(korean.startswith("# Diagnose Bug (한국어)\n"))
+        self.assertTrue(korean.startswith("# Make It Fail (한국어)\n"))
         self.assertIn("에이전트가 읽는 정본은 [SKILL.md](SKILL.md)다.", korean)
         for level in (2, 3):
             self.assertEqual(len(headings(english, level)), len(headings(korean, level)), level)
@@ -227,11 +227,11 @@ class DiagnoseBugSkillTest(unittest.TestCase):
 
     def test_ui_metadata_invokes_the_skill(self):
         text = read(OPENAI_YAML)
-        self.assertIn('display_name: "Diagnose Bug"', text)
+        self.assertIn('display_name: "Make It Fail"', text)
         self.assertIn(
             'short_description: "Make the bug fail on command, then fix it"', text
         )
-        self.assertIn("$diagnose-bug", text)
+        self.assertIn("$make-it-fail", text)
 
     def test_skill_stays_small(self):
         words = re.findall(r"\S+", read(SKILL))
@@ -250,11 +250,11 @@ class PublicSurfaceTest(unittest.TestCase):
         self.assertIn("원인을 설명하기 전에 명령 하나로 버그를 재현합니다", korean)
         for text in (english, korean):
             for phrase in (
-                "/plugin marketplace add robfold/bug-diagnosis",
-                "/plugin install bug-diagnosis@bug-diagnosis",
-                "npx skills add robfold/bug-diagnosis",
-                "skills/diagnose-bug",
-                "$diagnose-bug",
+                "/plugin marketplace add robfold/make-it-fail",
+                "/plugin install make-it-fail@make-it-fail",
+                "npx skills add robfold/make-it-fail",
+                "skills/make-it-fail",
+                "$make-it-fail",
                 "SKILL.ko.md",
             ):
                 self.assertIn(phrase, text)
@@ -274,13 +274,13 @@ class PublicSurfaceTest(unittest.TestCase):
 
     def test_plugin_manifests_name_this_repo(self):
         plugin = json.loads(read(PLUGIN))
-        self.assertEqual(plugin["name"], "bug-diagnosis")
-        self.assertEqual(plugin["version"], "0.2.0")
+        self.assertEqual(plugin["name"], "make-it-fail")
+        self.assertEqual(plugin["version"], "0.3.0")
         self.assertEqual(plugin["license"], "MIT")
-        self.assertEqual(plugin["repository"], "https://github.com/robfold/bug-diagnosis")
+        self.assertEqual(plugin["repository"], "https://github.com/robfold/make-it-fail")
         market = json.loads(read(MARKETPLACE))
-        self.assertEqual(market["name"], "bug-diagnosis")
-        self.assertEqual(market["plugins"][0]["name"], "bug-diagnosis")
+        self.assertEqual(market["name"], "make-it-fail")
+        self.assertEqual(market["plugins"][0]["name"], "make-it-fail")
         self.assertEqual(market["plugins"][0]["source"], "./")
 
     def test_license_is_mit_and_credits_both_authors(self):
@@ -302,6 +302,34 @@ class PublicSurfaceTest(unittest.TestCase):
                 continue
             text = path.read_text(encoding="utf-8")
             self.assertIsNone(forbidden.search(text), path)
+
+    def test_old_names_are_gone_outside_upstream(self):
+        old = ("diagnose-bug", "bug-diagnosis", "deep-modules", "architecture-survey",
+               "shared-language", "grill-plan", "domain-glossary", "grill-with-glossary",
+               "pr-body", "write-pr", "decision-questionnaire", "to-questionnaire")
+        pattern = re.compile(
+            r"(\$|skills/|robfold/|name: )(" + "|".join(re.escape(n) for n in old) + r")\b"
+        )
+        for path in ROOT.rglob("*"):
+            if (not path.is_file() or ".git" in path.parts or "tests" in path.parts
+                    or path.suffix == ".pyc"):
+                continue
+            text = without_upstream(path.read_text(encoding="utf-8"))
+            for line in text.splitlines():
+                if "mattpocock" in line:
+                    continue
+                self.assertIsNone(pattern.search(line), f"{path}: {line}")
+
+
+def without_upstream(text):
+    """Drop every "## Upstream" section: it names upstream's own skills on purpose."""
+    kept, skipping = [], False
+    for line in text.splitlines():
+        if line.startswith("## "):
+            skipping = line.startswith("## Upstream")
+        if not skipping:
+            kept.append(line)
+    return "\n".join(kept)
 
 
 if __name__ == "__main__":

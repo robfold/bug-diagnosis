@@ -1,13 +1,13 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
-  "name": "bug-diagnosis",
+  "name": "make-it-fail",
   "description": "Loop first, every detail load-bearing, hypotheses as predictions, and a fix proven by taking it out and putting it back.",
   "owner": {
     "name": "Rob"
   },
   "plugins": [
     {
-      "name": "bug-diagnosis",
+      "name": "make-it-fail",
       "description": "Reproduce, minimise, hypothesise, probe, and prove the fix for hard bugs, flaky failures, and performance regressions.",
       "source": "./",
       "category": "development"
