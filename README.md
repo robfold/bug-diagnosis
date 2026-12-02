@@ -75,6 +75,12 @@ The skill:
 
 If no loop can be built, it stops, lists what it tried, and asks for access, a redacted artifact, or permission to instrument.
 
+## Testing
+
+```sh
+python3 -m unittest discover -s tests
+```
+
 ## Sources
 
 The rules come from publishing and installing agent skills, where several commands failed for reasons other than the first one they suggested, checked against three books:
