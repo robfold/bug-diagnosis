@@ -1,6 +1,6 @@
 ---
 name: make-it-fail
-description: Make a hard bug fail on command before explaining it, then prove the fix with a test that was red on the bug and turns green. Use when a bug, crash, wrong output, flaky failure, or performance regression is hard to explain, when a first fix did not hold, or when the user says "debug this", "diagnose", "why is this broken", or "it got slow". Korean triggers "디버깅해", "원인 찾아", "왜 깨졌어", "느려졌어", "고쳤는데 또 나". If the error already names the cause, just fix it; to prove an existing test really catches what it claims, use solo-agent-guards.
+description: Make a hard bug fail on command before explaining it, then prove the fix with a test that was red on the bug and turns green. Use when a bug, crash, wrong output, flaky failure, or performance regression is hard to explain, when a first fix did not hold, or when the user says "debug this", "diagnose", "why is this broken", or "it got slow". Korean triggers "디버깅해", "원인 찾아", "왜 깨졌어", "느려졌어", "고쳤는데 또 나". If the error already names the cause, fix it directly. To check an existing regression test, reintroduce the fault and confirm that the test fails.
 ---
 
 # Make It Fail
