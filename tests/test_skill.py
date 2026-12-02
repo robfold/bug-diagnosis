@@ -41,13 +41,14 @@ def section(text, title):
 
 class DiagnoseBugSkillTest(unittest.TestCase):
     def test_frontmatter_is_discoverable(self):
+        """Given the skill metadata, when Claude reads the description, then it can identify when to verify an existing test."""
         text = read(SKILL)
         front = re.match(r"^---\n(.*?)\n---", text, re.S)
         self.assertIsNotNone(front)
         self.assertRegex(front.group(1), r"(?m)^name: make-it-fail$")
         self.assertRegex(front.group(1), r"(?m)^description: \S.+Use when .+")
         self.assertIn("Korean triggers", front.group(1))
-        self.assertIn("use solo-agent-guards", front.group(1))
+        self.assertIn("reintroduce the fault", front.group(1))
         self.assertNotIn("TODO", text)
         try:
             import yaml

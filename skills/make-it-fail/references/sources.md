@@ -43,6 +43,5 @@ Redesigned from Matt Pocock's [`diagnosing-bugs`](https://github.com/mattpocock/
 
 ## Related skills
 
-- [solo-agent-guards](https://github.com/robfold/solo-agent-guards): prove that a test really catches what it claims, and keep "done" honest.
 - [seam-sense](https://github.com/robfold/seam-sense): when no correct seam exists and the module needs a better interface.
 - [show-the-proof](https://github.com/robfold/show-the-proof): write the pull-request body that carries the diagnosis note.

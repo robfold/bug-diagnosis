@@ -45,6 +45,5 @@ Matt Pocock의 [`mattpocock/skills`](https://github.com/mattpocock/skills)(MIT, 
 
 ## 함께 쓰는 스킬
 
-- [solo-agent-guards](https://github.com/robfold/solo-agent-guards): 테스트가 주장하는 것을 실제로 잡는지 증명하고 "완료" 보고를 정직하게 지킨다.
 - [seam-sense](https://github.com/robfold/seam-sense): 맞는 테스트 자리가 없어 모듈의 인터페이스를 다시 짜야 할 때 쓴다.
 - [show-the-proof](https://github.com/robfold/show-the-proof): 진단 노트를 담을 PR 본문을 쓴다.
