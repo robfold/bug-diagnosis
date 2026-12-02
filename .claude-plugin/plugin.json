@@ -6,5 +6,6 @@
     "name": "Rob"
   },
   "license": "MIT",
-  "repository": "https://github.com/robfold/make-it-fail"
+  "repository": "https://github.com/robfold/make-it-fail",
+  "homepage": "https://github.com/robfold/make-it-fail#readme"
 }
