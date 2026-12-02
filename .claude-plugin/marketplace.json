@@ -1,5 +1,5 @@
 {
-  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
   "name": "make-it-fail",
   "description": "Loop first, every detail load-bearing, hypotheses as predictions, and a fix proven by taking it out and putting it back.",
   "owner": {
